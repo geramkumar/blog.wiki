@@ -1,4 +1,4 @@
-<span style="font-family:Verdana; font-size:16px;">
+<span style="font-family:Verdana; font-size:10px;">
 
 1. How does Spark’s DAG scheduler convert a logical plan into stages and tasks?
 
@@ -217,3 +217,4 @@ All-purpose clusters → higher DBU rate (shared, interactive).
 Job clusters → cheaper (ephemeral).
 SQL warehouses → charged per DBU-hour separately.
 Photon-enabled runtimes → charge different DBU multipliers (but often lower overall cost since jobs finish faster).
+</span>
