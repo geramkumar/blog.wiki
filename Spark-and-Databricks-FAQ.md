@@ -1,3 +1,5 @@
+<span style="font-family:Verdana; font-size:16px;">
+
 1. How does Spark’s DAG scheduler convert a logical plan into stages and tasks?
 
 Spark starts with a logical plan (what you want). The Catalyst optimizer rewrites and optimizes that into a physical plan (how to do it). The DAG Scheduler then inspects the physical plan and breaks it into stages at shuffle boundaries.
@@ -5,6 +7,7 @@ Spark starts with a logical plan (what you want). The Catalyst optimizer rewrite
 Narrow transformations (map, filter) stay in the same stage because they don’t require data reshuffle.
 Wide transformations (groupBy, reduceByKey, join) cause shuffle and therefore become stage boundaries.
 Within each stage, Spark divides work into tasks — one task per partition — and the TaskScheduler sends tasks to executors. The DAG scheduler tracks task failures and coordinates stage retries.
+
 2. Why does Spark use Tungsten’s off-heap memory management instead of relying only on JVM heap?
 
 JVM heap has object overhead and GC pauses. Tungsten uses off-heap buffers and compact binary formats to:
@@ -13,6 +16,7 @@ Reduce GC overhead (fewer Java objects).
 Store data in contiguous memory for CPU-friendly access (better cache locality).
 Enable zero-copy serialization and faster I/O.
 Result: less GC latency, lower memory overhead, and faster serialization/deserialization for large data.
+
 3. What’s the role of the Catalyst optimizer, and how does it rewrite queries internally?
 
 Catalyst is Spark’s query optimizer framework. Internally it has phases:
@@ -22,10 +26,12 @@ Logical optimization: rewrite logical plan (predicate pushdown, constant folding
 Physical planning: generate several physical plans and estimate costs.
 Codegen: generate optimized Java bytecode or leverage vectorized operators.
 Catalyst uses rule-based and cost-based transforms to produce efficient execution plans.
+
 4. How do narrow vs. wide transformations affect task scheduling and shuffle boundaries?
 
 Narrow transformations: each output partition depends on a small number of input partitions (no shuffle). They can be pipelined in one stage — fewer tasks and lower overhead.
 Wide transformations: require data redistribution across partitions (shuffle). Spark creates a shuffle write and shuffle read, which becomes a stage boundary. Wide transformations cause more network I/O, disk spill, and synchronization — they’re the expensive parts.
+
 5. Why does Spark spill data to disk during shuffle, and how does it decide when to spill?
 
 Shuffle writes and aggregations use in-memory buffers. When buffers exceed configured memory thresholds (executor memory minus overhead), Spark spills intermediate data to disk to avoid OOM. Decision is based on: current memory usage, configured off-heap/on-heap memory limits, and thresholds in shuffle/aggregation code. Spilling trades disk I/O for safety (prevent crashes) but costs performance.
@@ -37,10 +43,12 @@ With Adaptive Query Execution (AQE), Spark collects runtime stats (actual sizes 
 Coalesce small partitions into fewer partitions to reduce task overhead.
 Increase partitions if skew/large partitions exist (via splitting).
 AQE uses heuristics and thresholds (configurable) to pick an optimized shuffle partition count after observing real data distribution.
+
 7. What’s the difference between broadcast hash join and shuffle hash join at execution level?
 
 Broadcast hash join: small table is serialized and sent (broadcast) to every executor. Each executor performs the join locally against its partition of the big table → no shuffle for the big table. Fast if one table is small enough to fit in memory.
 Shuffle hash join (or sort-merge join): both sides are repartitioned by join key across executors (shuffle), then each partition performs join work locally. Requires heavy network I/O and sorting; used when both sides are large.
+
 8. How does Spark track lineage, and why does this allow recomputation instead of checkpoints?
 
 Spark records transformations as a lineage DAG of RDD/DataFrame transformations. If a partition is lost, Spark can recompute it by replaying the lineage from original sources rather than recovering from disk. This is efficient for fault tolerance when recomputation cost is cheaper than writing checkpoints. Checkpointing is used when lineage is too long or recomputation is expensive.
@@ -61,6 +69,7 @@ It handles fast provisioning via cloud APIs, lifecycle (start/stop), autoscaling
 Has a control plane for job orchestration, logging, and security (secrets, credential passthrough).
 Optimized for interactive UX, workspace integration, and billing.
 Compared to YARN/K8s, Databricks hides infrastructure complexity and adds higher-level cluster lifecycle features and proprietary optimizations.
+
 12. Why are job clusters cheaper than all-purpose clusters in terms of billing mechanics?
 
 Job clusters are ephemeral: spun up for a job and terminated immediately after. This avoids paying for idle time. All-purpose clusters are long-lived (interactive), so they may sit idle and incur VM costs. Also, job clusters are optimized for non-interactive runtimes (simpler isolation, smaller overhead), so billing DBU rates for jobs are typically lower.
@@ -73,6 +82,7 @@ Databricks associates libraries with clusters at creation time (init scripts, cl
 
 Control plane (Databricks-managed) handles job scheduling, REST APIs, UI, security, and metadata — outside the customer VNet.
 Driver proxy / Control agent (on the cluster) maintains secure control-channel communication: receive commands, forward logs, manage liveliness, and implement autoscaling actions. The proxy enables the control plane to talk to in-VNet clusters without exposing the cluster directly.
+
 15. How does the Databricks runtime improve shuffle performance compared to open-source Spark?
 
 Databricks runtime applies proprietary optimizations: tuned shuffle managers, better memory tuning defaults, faster serializers, and improvements in network I/O handling. They also integrate optimized partitions, tuned GC settings, and sometimes native libraries which reduce shuffle write/read overhead and lower serialization cost.
@@ -106,6 +116,7 @@ Delta uses optimistic concurrency control and a versioned commit protocol in _de
 JSON commit files: small, append-only, human-readable records of each commit (easy to append and audit).
 Parquet checkpoints: compact, columnar snapshot of the state after N commits (fast to read).
 Mixing them gives the benefits of easy append (JSON commits) and fast recovery/reads (Parquet checkpoints) — a practical balance between write simplicity and read performance.
+
 23. What happens internally during OPTIMIZE when compacting small files?
 
 OPTIMIZE reads metadata to find small files, plans a rewrite (bin-packing) to combine many small Parquet files into fewer big ones, writes the new files, and then atomically commits the replacement in the _delta_log (adds entries for new files and removes old ones). Readers switch to the new files because the log now references the compacted files.
